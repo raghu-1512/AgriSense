@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgriSense AI · Farmer Dashboard</title>
+    <!-- Font Awesome 6 (free) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        /* ---------- reset & base ---------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f3ef;
+            color: #1a2621;
+            line-height: 1.5;
+        }
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+        /* ---------- sidebar ---------- */
+        .sidebar {
+            width: 250px;
+            background: #182b22;
+            color: #dce9e2;
+            padding: 1.8rem 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.8rem;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+        }
+        .brand-icon {
+            background: #2a4d3b;
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+        .brand-title {
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.01em;
+        }
+        .brand-subtitle {
+            font-size: 0.65rem;
+            opacity: 0.6;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .nav-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.4;
+            margin: 0.8rem 0 0.4rem;
+        }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.5rem 0.8rem;
+            border-radius: 12px;
+            color: #c6d9d0;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: 0.1s;
+        }
+        .nav-link:hover,
+        .nav-link.active {
+            background: #2a4d3b;
+            color: white;
+        }
+        .sidebar-footer {
+            margin-top: auto;
+            border-top: 1px solid #2a4d3b;
+            padding-top: 1.2rem;
+        }
+        .weather-chip {
+            background: #1f352c;
+            padding: 0.8rem 1rem;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        .chip-value.safe {
+            color: #8bc34a;
+        }
+
+        /* ---------- main ---------- */
+        .main-content {
+            flex: 1;
+            padding: 1.8rem 2rem 3rem;
+            max-width: 1440px;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.8rem;
+        }
+        .page-kicker {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #5d7268;
+        }
+        .topbar h1 {
+            font-weight: 700;
+            font-size: 1.8rem;
+            letter-spacing: -0.02em;
+        }
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .language-switcher {
+            background: #edebe7;
+            padding: 0.2rem 0.6rem;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.2rem;
+        }
+        .lang-button {
+            background: transparent;
+            border: none;
+            padding: 0.25rem 0.6rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 500;
+            color: #3a4d43;
+            transition: 0.1s;
+        }
+        .lang-button.active {
+            background: #182b22;
+            color: white;
+        }
+        .divider {
+            color: #b0b9b2;
+        }
+
+        /* ---------- summary ---------- */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .summary-card {
+            background: white;
+            padding: 0.8rem 1.2rem;
+            border-radius: 20px;
+            border: 1px solid #e7e2db;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+        .summary-card.highlight {
+            border-left: 4px solid #2d6a4f;
+        }
+        .summary-card-head {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .summary-title {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #4b5e55;
+        }
+        .summary-body .status-text {
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* ---------- grid layout ---------- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.8rem;
+        }
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                display: none;
+            }
+        }
+        .main-column {
+            display: flex;
+            flex-direction: column;
+            gap: 1.8rem;
+        }
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 1.8rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 1.5rem 1.8rem;
+            border: 1px solid #e7e2db;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+        }
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 1.2rem;
+            flex-wrap: wrap;
+        }
+        .section-title.align {
+            justify-content: space-between;
+        }
+        .section-icon {
+            font-size: 1.5rem;
+        }
+        .section-title h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        .subtle-text {
+            font-size: 0.7rem;
+            color: #6b7f76;
+            display: block;
+        }
+
+        /* ---------- buttons ---------- */
+        .button {
+            border: none;
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.8rem;
+            transition: 0.1s;
+        }
+        .button.primary {
+            background: #182b22;
+            color: white;
+        }
+        .button.primary:hover {
+            background: #0e1d17;
+        }
+        .button.secondary {
+            background: #edebe7;
+            color: #1e2a25;
+        }
+        .button.secondary:hover {
+            background: #ddd9d3;
+        }
+        .button.danger {
+            background: #fbeae9;
+            color: #b33630;
+        }
+        .button.danger:hover {
+            background: #f5d6d4;
+        }
+        .button.outline {
+            background: transparent;
+            border: 1px solid #c8d6d0;
+        }
+        .button.outline:hover {
+            background: #edebe7;
+        }
+
+        /* ---------- upload ---------- */
+        .drop-zone {
+            border: 2px dashed #c8d6d0;
+            border-radius: 20px;
+            padding: 2rem 1rem;
+            text-align: center;
+            background: #fafaf8;
+            transition: 0.15s;
+            cursor: pointer;
+        }
+        .drop-zone.dragover {
+            background: #e9f2ed;
+            border-color: #2d6a4f;
+        }
+        .drop-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .upload-icon {
+            font-size: 2.4rem;
+        }
+        .drop-title {
+            font-weight: 600;
+        }
+        .drop-subtitle {
+            font-size: 0.8rem;
+            color: #5d7268;
+        }
+
+        .sample-row {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            padding-top: 0.6rem;
+        }
+        .sample-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: #6b7f76;
+        }
+        .sample-crop {
+            background: #f3f1ed;
+            border: none;
+            border-radius: 40px;
+            padding: 0.2rem 0.9rem 0.2rem 0.6rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .sample-crop:hover {
+            background: #dde4df;
+        }
+
+        .preview-card {
+            background: #f6f4f0;
+            border-radius: 16px;
+            padding: 1rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .preview-image-wrap {
+            flex: 0 0 100px;
+        }
+        .preview-image {
+            width: 100%;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 12px;
+            background: #dde3db;
+        }
+        .preview-details {
+            flex: 1;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .file-name {
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        .file-size {
+            font-size: 0.7rem;
+            color: #6b7f76;
+            margin-left: 0.4rem;
+        }
+        .preview-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 1rem;
+            color: #6b7f76;
+            font-size: 0.85rem;
+        }
+        .empty-state span {
+            font-size: 2rem;
+            display: block;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+        }
+
+        /* ---------- location ---------- */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        @media (max-width: 640px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+        .field-label {
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #4b5e55;
+        }
+        select {
+            padding: 0.4rem 0.8rem;
+            border-radius: 40px;
+            border: 1px solid #d5dcd7;
+            background: white;
+            font-size: 0.85rem;
+        }
+        .gps-field {
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .gps-readout {
+            font-size: 0.65rem;
+            background: #f0eeea;
+            padding: 0.15rem 0.8rem;
+            border-radius: 30px;
+            color: #3a4d43;
+        }
+        .mini-map {
+            background: #dde3db;
+            border-radius: 16px;
+            height: 80px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin-top: 0.6rem;
+        }
+        .map-grid {
+            background: repeating-linear-gradient(45deg, #c4cfc7 0px, #c4cfc7 2px, #d4ddd5 2px, #d4ddd5 6px);
+            width: 100%;
+            height: 100%;
+            opacity: 0.3;
+        }
+        .pin-wrap {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.8rem;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+        }
+        .map-label {
+            position: absolute;
+            bottom: 6px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 0.05rem 0.7rem;
+            border-radius: 40px;
+            font-size: 0.6rem;
+            backdrop-filter: blur(4px);
+        }
+
+        /* ---------- weather ---------- */
+        .current-weather {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+        .weather-temp {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        .condition-text {
+            font-size: 0.8rem;
+            font-weight: 400;
+            color: #4b5e55;
+            display: block;
+        }
+        .weather-metrics {
+            display: flex;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+        }
+        .metric-label {
+            font-size: 0.6rem;
+            color: #6b7f76;
+            display: block;
+        }
+        .metric-value {
+            font-weight: 600;
+        }
+        .forecast-row {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            margin-top: 0.8rem;
+        }
+        .forecast-item {
+            background: #f6f4f0;
+            border-radius: 14px;
+            padding: 0.3rem 0.6rem;
+            text-align: center;
+            flex: 1;
+            min-width: 50px;
+        }
+        .forecast-day {
+            font-size: 0.6rem;
+            color: #4b5e55;
+        }
+        .forecast-icon {
+            font-size: 1rem;
+        }
+        .forecast-temp {
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+        .forecast-rain {
+            font-size: 0.55rem;
+            color: #6b7f76;
+        }
+
+        /* ---------- analysis ---------- */
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6rem;
+        }
+        .result-item {
+            background: #f6f4f0;
+            border-radius: 12px;
+            padding: 0.4rem 0.8rem;
+        }
+        .result-label {
+            font-size: 0.6rem;
+            color: #6b7f76;
+            display: block;
+        }
+        .result-value {
+            font-weight: 600;
+        }
+        .warning-text {
+            color: #b97c2b;
+        }
+
+        .symptom-panel,
+        .advisory-panel {
+            background: #f6f4f0;
+            border-radius: 14px;
+            padding: 0.6rem 1rem;
+        }
+        .panel-title {
+            font-weight: 600;
+            font-size: 0.8rem;
+            margin-bottom: 0.1rem;
+        }
+        .advisory-list {
+            padding-left: 1.2rem;
+            font-size: 0.85rem;
+        }
+        .disclaimer {
+            font-size: 0.65rem;
+            color: #6b7f76;
+            background: #f3f1ed;
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        /* ---------- timing ---------- */
+        .timing-status {
+            display: flex;
+            gap: 0.8rem;
+            align-items: flex-start;
+            padding: 0.8rem 1rem;
+            border-radius: 16px;
+            border-left: 6px solid #2d6a4f;
+            background: #eaf3ea;
+        }
+        .timing-status.warning {
+            border-left-color: #e6b84c;
+            background: #fdf7e7;
+        }
+        .timing-status.danger {
+            border-left-color: #c94a4a;
+            background: #fceeec;
+        }
+        .timing-title {
+            font-weight: 600;
+        }
+        .reason-panel {
+            background: #f6f4f0;
+            border-radius: 14px;
+            padding: 0.6rem 1rem;
+            margin-top: 0.6rem;
+        }
+
+        /* ---------- right column ---------- */
+        .health-score {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .score-ring {
+            background: #edebe7;
+            border-radius: 100px;
+            padding: 0.6rem 1rem;
+            text-align: center;
+        }
+        .score-ring span {
+            font-size: 1.4rem;
+            font-weight: 700;
+            display: block;
+        }
+        .score-ring small {
+            font-size: 0.6rem;
+            color: #4b5e55;
+        }
+        .health-details {
+            flex: 1;
+        }
+        .health-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.15rem 0;
+            font-size: 0.8rem;
+        }
+        .risk-low {
+            color: #2d6a4f;
+        }
+        .plan-item,
+        .alert-item {
+            display: flex;
+            gap: 0.6rem;
+            align-items: flex-start;
+            padding: 0.3rem 0;
+            border-bottom: 1px solid #edebe7;
+            font-size: 0.85rem;
+        }
+        .plan-item:last-child,
+        .alert-item:last-child {
+            border-bottom: none;
+        }
+        .alert-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 10px;
+            background: #2d6a4f;
+            display: inline-block;
+            margin-top: 0.3rem;
+            flex-shrink: 0;
+        }
+        .alert-dot.warning {
+            background: #e6b84c;
+        }
+
+        /* ---------- dialog ---------- */
+        .delete-dialog {
+            border: none;
+            border-radius: 24px;
+            padding: 1.8rem;
+            max-width: 380px;
+            margin: auto;
+            background: white;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        .delete-dialog::backdrop {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(2px);
+        }
+        .modal-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .modal-icon {
+            font-size: 1.4rem;
+        }
+        .dialog-actions {
+            display: flex;
+            gap: 0.6rem;
+            justify-content: flex-end;
+            margin-top: 0.4rem;
+        }
+
+        /* loading */
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 1rem;
+            color: #4b5e55;
+        }
+        .spinner {
+            width: 22px;
+            height: 22px;
+            border: 3px solid #dde3db;
+            border-top-color: #182b22;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* sample crop images - using emoji fallback with colored backgrounds */
+        .sample-crop .crop-emoji {
+            font-size: 1.2rem;
+        }
+        .sample-crop .crop-label {
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+        .sample-crop[data-sample="tomato"] .crop-emoji {
+            color: #c0392b;
+        }
+        .sample-crop[data-sample="maize"] .crop-emoji {
+            color: #f39c12;
+        }
+        .sample-crop[data-sample="rice"] .crop-emoji {
+            color: #2ecc71;
+        }
+        .sample-crop[data-sample="chilli"] .crop-emoji {
+            color: #e74c3c;
+        }
+        .sample-crop[data-sample="cotton"] .crop-emoji {
+            color: #ecf0f1;
+            text-shadow: 0 0 2px rgba(0, 0, 0, 0.3);
+        }
+        .sample-crop[data-sample="maize"] {
+            background: #fef9e7;
+        }
+        .sample-crop[data-sample="cotton"] {
+            background: #f4f6f7;
+        }
+        .sample-crop[data-sample="tomato"] {
+            background: #fdedec;
+        }
+        .sample-crop[data-sample="rice"] {
+            background: #eafaf1;
+        }
+        .sample-crop[data-sample="chilli"] {
+            background: #fdedec;
+        }
+
+        /* Farmer Profile Card */
+        .farmer-profile {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        .farmer-avatar {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .avatar-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #2d6a4f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: white;
+            flex-shrink: 0;
+        }
+        .farmer-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .farmer-id {
+            font-size: 0.7rem;
+            color: #6b7f76;
+        }
+        .farmer-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-top: 0.4rem;
+        }
+        .stat-item {
+            background: #f6f4f0;
+            border-radius: 12px;
+            padding: 0.4rem 0.6rem;
+            text-align: center;
+        }
+        .stat-item .stat-value {
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: block;
+            color: #182b22;
+        }
+        .stat-item .stat-label {
+            font-size: 0.55rem;
+            text-transform: uppercase;
+            color: #6b7f76;
+            letter-spacing: 0.3px;
+        }
+        .farmer-detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.2rem 0;
+            font-size: 0.8rem;
+            border-bottom: 1px solid #edebe7;
+        }
+        .farmer-detail-row:last-child {
+            border-bottom: none;
+        }
+        .farmer-detail-row .label {
+            color: #6b7f76;
+        }
+        .farmer-detail-row .value {
+            font-weight: 500;
+        }
+        .edit-profile-btn {
+            margin-top: 0.4rem;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">🌾</div>
+                <div>
+                    <div class="brand-title">AgriSense AI</div>
+                    <div class="brand-subtitle">Climate Resilience</div>
+                </div>
+            </div>
+            <nav class="nav">
+                <div class="nav-label">Farmer Workspace</div>
+                <a href="#" class="nav-link active"><span aria-hidden="true">📊</span> Dashboard</a>
+                <a href="#" class="nav-link"><span aria-hidden="true">📷</span> Crop Photo</a>
+                <a href="#" class="nav-link"><span aria-hidden="true">🌦️</span> Weather</a>
+                <a href="#" class="nav-link"><span aria-hidden="true">🤖</span> AI Analysis</a>
+                <a href="#" class="nav-link"><span aria-hidden="true">🌱</span> Advisory</a>
+                <a href="#" class="nav-link"><span aria-hidden="true">👤</span> Profile</a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="weather-chip">
+                    <span aria-hidden="true">🌤️</span>
+                    <div>
+                        <div class="chip-label">Field Risk</div>
+                        <div class="chip-value safe">Low</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main -->
+        <main class="main-content">
+            <!-- Topbar -->
+            <header class="topbar">
+                <div>
+                    <div class="page-kicker">Agriculture Intelligence</div>
+                    <h1>Resilience Dashboard</h1>
+                </div>
+                <div class="topbar-actions">
+                    <div class="language-switcher">
+                        <button class="lang-button active" data-lang="en">English</button>
+                        <span class="divider">|</span>
+                        <button class="lang-button" data-lang="te">తెలుగు</button>
+                    </div>
+                    <button class="icon-button" style="background:#edebe7;border:none;border-radius:40px;padding:0.3rem 0.8rem;font-size:1.1rem;cursor:pointer;">☀️</button>
+                </div>
+            </header>
+
+            <!-- Summary -->
+            <section class="summary-grid">
+                <article class="summary-card highlight">
+                    <div class="summary-card-head"><span class="icon-badge">📷</span><span class="summary-title">Crop Photo</span></div>
+                    <div class="summary-body"><span id="photoStatus" class="status-text">No photo uploaded</span></div>
+                </article>
+                <article class="summary-card">
+                    <div class="summary-card-head"><span class="icon-badge">📍</span><span class="summary-title">Selected Location</span></div>
+                    <div class="summary-body"><span id="locationSummary" class="status-text">Vijayawada, Andhra Pradesh</span></div>
+                </article>
+                <article class="summary-card">
+                    <div class="summary-card-head"><span class="icon-badge">🌦️</span><span class="summary-title">Live Weather</span></div>
+                    <div class="summary-body"><span id="weatherSummary" class="status-text">29°C • 78% RH</span></div>
+                </article>
+            </section>
+
+            <!-- Dashboard Grid -->
+            <div class="dashboard-grid">
+                <div class="main-column">
+
+                    <!-- Upload Card -->
+                    <article class="card photo-card">
+                        <div class="section-title">
+                            <span class="section-icon">📷</span>
+                            <div><h2>Upload Crop Photo</h2><span class="subtle-text">Leaf, crop, or field image</span></div>
+                        </div>
+                        <div class="uploader-wrapper">
+                            <div id="dropZone" class="drop-zone">
+                                <input type="file" id="fileInput" accept="image/png,image/jpeg,image/jpg" class="visually-hidden" />
+                                <div class="drop-content">
+                                    <div class="upload-icon">📷</div>
+                                    <div class="drop-copy">
+                                        <div class="drop-title">Upload Crop Photo</div>
+                                        <div class="drop-subtitle">Drag & drop or choose a JPEG, JPG, or PNG image</div>
+                                    </div>
+                                    <button id="choosePhotoBtn" class="button primary">Add Photo</button>
+                                </div>
+                            </div>
+
+                            <div class="sample-row">
+                                <span class="sample-label">Sample crops</span>
+                                <button class="sample-crop" data-sample="tomato">
+                                    <span class="crop-emoji">🍅</span>
+                                    <span class="crop-label">Tomato</span>
+                                </button>
+                                <button class="sample-crop" data-sample="maize">
+                                    <span class="crop-emoji">🌽</span>
+                                    <span class="crop-label">Maize</span>
+                                </button>
+                                <button class="sample-crop" data-sample="rice">
+                                    <span class="crop-emoji">🍚</span>
+                                    <span class="crop-label">Rice</span>
+                                </button>
+                                <button class="sample-crop" data-sample="chilli">
+                                    <span class="crop-emoji">🌶️</span>
+                                    <span class="crop-label">Chilli</span>
+                                </button>
+                                <button class="sample-crop" data-sample="cotton">
+                                    <span class="crop-emoji">🌿</span>
+                                    <span class="crop-label">Cotton</span>
+                                </button>
+                            </div>
+
+                            <div id="previewCard" class="preview-card hidden">
+                                <div class="preview-image-wrap">
+                                    <img id="previewImage" src="" alt="Crop preview" class="preview-image" />
+                                </div>
+                                <div class="preview-details">
+                                    <div>
+                                        <span class="file-name" id="fileName">image.jpg</span>
+                                        <span class="file-size" id="fileSize">0 KB</span>
+                                    </div>
+                                    <div class="preview-actions">
+                                        <button id="replacePhotoBtn" class="button secondary"><span aria-hidden="true">🔄</span> Replace</button>
+                                        <button id="deletePhotoBtn" class="button danger"><span aria-hidden="true">🗑️</span> Delete</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="emptyUploadState" class="empty-state">
+                                <span aria-hidden="true">📷</span>
+                                <p>No photo uploaded yet. Upload a crop leaf or field image to begin.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Location -->
+                    <article class="card location-card">
+                        <div class="section-title">
+                            <span class="section-icon">📍</span>
+                            <div><h2>Selected Location</h2><span class="subtle-text">Farm location and GPS</span></div>
+                        </div>
+                        <div class="location-content">
+                            <div class="form-grid">
+                                <div class="form-field">
+                                    <label class="field-label" for="locationSelect">Select Location</label>
+                                    <select id="locationSelect">
+                                        <option value="Vijayawada" selected>Vijayawada</option>
+                                        <option value="Guntur">Guntur</option>
+                                        <option value="Visakhapatnam">Visakhapatnam</option>
+                                        <option value="Tirupati">Tirupati</option>
+                                        <option value="Kurnool">Kurnool</option>
+                                        <option value="Nellore">Nellore</option>
+                                        <option value="Rajahmundry">Rajahmundry</option>
+                                        <option value="Eluru">Eluru</option>
+                                        <option value="Kakinada">Kakinada</option>
+                                        <option value="Anantapur">Anantapur</option>
+                                        <option value="Kadapa">Kadapa</option>
+                                        <option value="Srikakulam">Srikakulam</option>
+                                        <option value="Vizianagaram">Vizianagaram</option>
+                                        <option value="Ongole">Ongole</option>
+                                        <option value="Machilipatnam">Machilipatnam</option>
+                                    </select>
+                                </div>
+                                <div class="form-field gps-field">
+                                    <label class="field-label">GPS Coordinates</label>
+                                    <button id="useLocationBtn" class="button outline"><span aria-hidden="true">📡</span> Use My Location</button>
+                                    <div id="gpsReadout" class="gps-readout">Lat: 16.5062° N · Lon: 80.6480° E</div>
+                                </div>
+                            </div>
+                            <div class="mini-map">
+                                <div class="map-grid"></div>
+                                <div class="pin-wrap">📍</div>
+                                <div class="map-label" id="mapLocationLabel">Vijayawada, AP</div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Weather -->
+                    <article class="card weather-card">
+                        <div class="section-title">
+                            <span class="section-icon">🌦️</span>
+                            <div><h2>Live Weather</h2><span class="subtle-text">Current and forecast conditions</span></div>
+                        </div>
+                        <div class="weather-content">
+                            <div class="current-weather">
+                                <div class="weather-temp">
+                                    <span id="tempValue">29°C</span>
+                                    <span id="conditionValue" class="condition-text">Sunny</span>
+                                </div>
+                                <div class="weather-metrics">
+                                    <div><span class="metric-label">Humidity</span><span id="humidityValue" class="metric-value">78%</span></div>
+                                    <div><span class="metric-label">Rain Prob.</span><span id="rainProbValue" class="metric-value">20%</span></div>
+                                    <div><span class="metric-label">Wind</span><span id="windValue" class="metric-value">12 km/h</span></div>
+                                </div>
+                            </div>
+                            <div class="forecast-row">
+                                <div class="forecast-item"><div class="forecast-day">Today</div><span class="forecast-icon">🌤️</span><div class="forecast-temp">29°C</div><div class="forecast-rain">20%</div></div>
+                                <div class="forecast-item"><div class="forecast-day">Tom.</div><span class="forecast-icon">🌧️</span><div class="forecast-temp">28°C</div><div class="forecast-rain">48%</div></div>
+                                <div class="forecast-item"><div class="forecast-day">Day 3</div><span class="forecast-icon">☀️</span><div class="forecast-temp">30°C</div><div class="forecast-rain">12%</div></div>
+                                <div class="forecast-item"><div class="forecast-day">Day 4</div><span class="forecast-icon">🌦️</span><div class="forecast-temp">27°C</div><div class="forecast-rain">34%</div></div>
+                                <div class="forecast-item"><div class="forecast-day">Day 5</div><span class="forecast-icon">☀️</span><div class="forecast-temp">31°C</div><div class="forecast-rain">15%</div></div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- AI Diagnosis -->
+                    <article class="card ai-card">
+                        <div class="section-title align">
+                            <span class="section-icon">🤖</span>
+                            <div><h2>AI Diagnosis</h2><span class="subtle-text">Crop, disease, and symptoms</span></div>
+                            <button id="analyzeBtn" class="button primary analyze-button"><span aria-hidden="true">🔍</span> Analyze Crop & Weather</button>
+                        </div>
+                        <div id="analysisLoading" class="loading hidden"><div class="spinner"></div><span>Analyzing crop and weather patterns...</span></div>
+                        <div id="analysisResult" class="analysis-result">
+                            <div class="empty-analysis"><span aria-hidden="true">⚠️</span><p>Upload a crop photo and select a location to generate an advisory.</p></div>
+                            <div class="result-area hidden">
+                                <div class="result-grid">
+                                    <div class="result-item"><span class="result-label">Crop Identified</span><span id="cropValue" class="result-value">Tomato</span></div>
+                                    <div class="result-item"><span class="result-label">Confidence</span><span id="confidenceValue" class="result-value">91%</span></div>
+                                    <div class="result-item"><span class="result-label">Disease</span><span id="diseaseValue" class="result-value">Early Blight</span></div>
+                                    <div class="result-item"><span class="result-label">Severity</span><span id="severityValue" class="result-value warning-text">Moderate</span></div>
+                                </div>
+                                <div class="symptom-panel"><div class="panel-title">Symptoms Detected</div><p id="symptomsText">Dark circular spots with yellowing around the affected areas were detected.</p></div>
+                                <div class="advisory-panel"><div class="panel-title">Recommended Treatment</div><ul id="treatmentList" class="advisory-list"><li>Remove heavily affected leaves and maintain field sanitation.</li><li>Use copper-based or recommended crop protection product.</li><li>Apply early morning when wind is low and rain probability is low.</li></ul></div>
+                                <div class="disclaimer"><span aria-hidden="true">⚠️</span><span>AI-generated advice is for guidance only. Consult a local agronomist for serious issues.</span></div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Best Time to Act -->
+                    <article class="card recommendation-card">
+                        <div class="section-title">
+                            <span class="section-icon">⏰</span>
+                            <div><h2>Best Time to Act</h2><span class="subtle-text">Weather-based treatment decision</span></div>
+                        </div>
+                        <div class="action-timing">
+                            <div class="timing-status safe" id="timingStatus">
+                                <span id="timingIcon" aria-hidden="true">🟢</span>
+                                <div>
+                                    <div id="timingTitle" class="timing-title">Safe to Treat Today</div>
+                                    <p id="timingDescription">Current conditions are relatively suitable. Low rain and moderate wind support a treatment window.</p>
+                                </div>
+                            </div>
+                            <div class="reason-panel">
+                                <div class="panel-title">Reason</div>
+                                <p id="reasonText">Treatment can be applied now because rain probability is below 30% and wind is steady.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Prevention -->
+                    <article class="card prevention-card">
+                        <div class="section-title">
+                            <span class="section-icon">🌱</span>
+                            <div><h2>Prevention Tips</h2><span class="subtle-text">Keep the crop resilient</span></div>
+                        </div>
+                        <div class="tip-grid">
+                            <div class="tip-item" style="display:flex;gap:0.8rem;padding:0.4rem 0;border-bottom:1px solid #edebe7;"><span>🌿</span><div><div class="tip-title" style="font-weight:600;font-size:0.9rem;">Crop Rotation</div><p style="font-size:0.85rem;">Rotate crops and avoid planting susceptible hosts in the same field.</p></div></div>
+                            <div class="tip-item" style="display:flex;gap:0.8rem;padding:0.4rem 0;border-bottom:1px solid #edebe7;"><span>💧</span><div><div class="tip-title" style="font-weight:600;font-size:0.9rem;">Water Management</div><p style="font-size:0.85rem;">Use irrigation planning to avoid excess humidity around the canopy.</p></div></div>
+                            <div class="tip-item" style="display:flex;gap:0.8rem;padding:0.4rem 0;"><span>🧪</span><div><div class="tip-title" style="font-weight:600;font-size:0.9rem;">Field Monitoring</div><p style="font-size:0.85rem;">Inspect the field weekly and isolate diseased plants early.</p></div></div>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- Right Column -->
+                <aside class="right-column">
+                    <!-- Farmer Profile Dashboard Card -->
+                    <article class="card farmer-card">
+                        <div class="section-title compact">
+                            <span class="section-icon">👤</span>
+                            <div><h2>Farmer Profile</h2><span class="subtle-text">Personal & farm details</span></div>
+                        </div>
+                        <div class="farmer-profile">
+                            <div class="farmer-avatar">
+                                <div class="avatar-icon">👨‍🌾</div>
+                                <div>
+                                    <div class="farmer-name" id="farmerName">Ramesh Kumar</div>
+                                    <div class="farmer-id" id="farmerId">FARMER-AP-0042</div>
+                                </div>
+                            </div>
+                            <div class="farmer-stats">
+                                <div class="stat-item">
+                                    <span class="stat-value" id="totalLand">12.5</span>
+                                    <span class="stat-label">Land (acres)</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-value" id="activeCrops">4</span>
+                                    <span class="stat-label">Active Crops</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-value" id="seasonHarvest">6.2</span>
+                                    <span class="stat-label">Season Harvest (t)</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-value" id="experience">8</span>
+                                    <span class="stat-label">Experience (yrs)</span>
+                                </div>
+                            </div>
+                            <div class="farmer-detail-row">
+                                <span class="label">Village</span>
+                                <span class="value" id="farmerVillage">Pedavutapalli</span>
+                            </div>
+                            <div class="farmer-detail-row">
+                                <span class="label">District</span>
+                                <span class="value" id="farmerDistrict">Guntur</span>
+                            </div>
+                            <div class="farmer-detail-row">
+                                <span class="label">Primary Crop</span>
+                                <span class="value" id="farmerPrimaryCrop">Cotton, Chilli</span>
+                            </div>
+                            <div class="farmer-detail-row">
+                                <span class="label">Soil Type</span>
+                                <span class="value" id="farmerSoilType">Black Cotton</span>
+                            </div>
+                            <div class="farmer-detail-row">
+                                <span class="label">Irrigation</span>
+                                <span class="value" id="farmerIrrigation">Drip & Canal</span>
+                            </div>
+                            <button class="button primary edit-profile-btn" id="editProfileBtn">
+                                <span aria-hidden="true">✏️</span> Edit Profile
+                            </button>
+                        </div>
+                    </article>
+
+                    <article class="card dashboard-card">
+                        <div class="section-title compact">
+                            <span class="section-icon">🌾</span>
+                            <div><h2>Field Health</h2><span class="subtle-text">Field intelligence</span></div>
+                        </div>
+                        <div class="health-score">
+                            <div class="score-ring"><div><span id="healthScoreValue">88%</span><small>Healthy</small></div></div>
+                            <div class="health-details">
+                                <div class="health-row"><span>Soil Moisture</span><strong id="soilValue">Balanced</strong></div>
+                                <div class="health-row"><span>Irrigation</span><strong id="irrigationValue">Optimal</strong></div>
+                                <div class="health-row"><span>Risk</span><strong class="risk-low" id="riskValue">Low</strong></div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="card actions-card">
+                        <div class="section-title compact">
+                            <span class="section-icon">💊</span>
+                            <div><h2>Treatment Plan</h2><span class="subtle-text">Recommended next steps</span></div>
+                        </div>
+                        <div class="plan-list">
+                            <div class="plan-item"><span aria-hidden="true">1</span><div><div class="plan-title" style="font-weight:500;">Inspect affected leaves</div><small>Remove and isolate damaged tissue.</small></div></div>
+                            <div class="plan-item"><span aria-hidden="true">2</span><div><div class="plan-title" style="font-weight:500;">Apply approved treatment</div><small>Use product according to label.</small></div></div>
+                            <div class="plan-item"><span aria-hidden="true">3</span><div><div class="plan-title" style="font-weight:500;">Check next 24h weather</div><small id="planWeather">Avoid spraying before rain.</small></div></div>
+                        </div>
+                    </article>
+
+                    <article class="card alerts-card">
+                        <div class="section-title compact">
+                            <span class="section-icon">⚠️</span>
+                            <div><h2>Field Alerts</h2><span class="subtle-text">Risk notifications</span></div>
+                        </div>
+                        <div class="alert-list">
+                            <div class="alert-item"><span class="alert-dot"></span><span>Humidity remains above ideal levels.</span></div>
+                            <div class="alert-item"><span class="alert-dot warning"></span><span>Wind speed should be monitored before spraying.</span></div>
+                        </div>
+                    </article>
+                </aside>
+            </div>
+        </main>
+    </div>
+
+    <!-- Delete Dialog -->
+    <dialog id="deleteDialog" class="delete-dialog">
+        <div class="modal-panel">
+            <div class="modal-header"><span class="modal-icon">🗑️</span><h3>Remove Photo?</h3></div>
+            <p>Are you sure you want to remove this photo?</p>
+            <div class="dialog-actions">
+                <button id="cancelDelete" class="button secondary">Cancel</button>
+                <button id="confirmDelete" class="button danger">Delete Photo</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Edit Profile Dialog -->
+    <dialog id="editProfileDialog" class="delete-dialog" style="max-width:420px;">
+        <div class="modal-panel">
+            <div class="modal-header"><span class="modal-icon">✏️</span><h3>Edit Farmer Profile</h3></div>
+            <div style="display:flex;flex-direction:column;gap:0.6rem;margin-top:0.4rem;">
+                <div>
+                    <label style="font-size:0.7rem;font-weight:500;color:#4b5e55;display:block;margin-bottom:0.2rem;">Farmer Name</label>
+                    <input type="text" id="editName" value="Ramesh Kumar" style="width:100%;padding:0.4rem 0.8rem;border-radius:40px;border:1px solid #d5dcd7;font-size:0.85rem;" />
+                </div>
+                <div>
+                    <label style="font-size:0.7rem;font-weight:500;color:#4b5e55;display:block;margin-bottom:0.2rem;">Village</label>
+                    <input type="text" id="editVillage" value="Pedavutapalli" style="width:100%;padding:0.4rem 0.8rem;border-radius:40px;border:1px solid #d5dcd7;font-size:0.85rem;" />
+                </div>
+                <div>
+                    <label style="font-size:0.7rem;font-weight:500;color:#4b5e55;display:block;margin-bottom:0.2rem;">District</label>
+                    <input type="text" id="editDistrict" value="Guntur" style="width:100%;padding:0.4rem 0.8rem;border-radius:40px;border:1px solid #d5dcd7;font-size:0.85rem;" />
+                </div>
+                <div>
+                    <label style="font-size:0.7rem;font-weight:500;color:#4b5e55;display:block;margin-bottom:0.2rem;">Primary Crop</label>
+                    <input type="text" id="editPrimaryCrop" value="Cotton, Chilli" style="width:100%;padding:0.4rem 0.8rem;border-radius:40px;border:1px solid #d5dcd7;font-size:0.85rem;" />
+                </div>
+                <div>
+                    <label style="font-size:0.7rem;font-weight:500;color:#4b5e55;display:block;margin-bottom:0.2rem;">Land (acres)</label>
+                    <input type="number" id="editLand" value="12.5" step="0.1" style="width:100%;padding:0.4rem 0.8rem;border-radius:40px;border:1px solid #d5dcd7;font-size:0.85rem;" />
+                </div>
+            </div>
+            <div class="dialog-actions">
+                <button id="cancelEdit" class="button secondary">Cancel</button>
+                <button id="saveEdit" class="button primary">Save Profile</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script>
+        (function() {
+            // ----- state -----
+            let currentFile = null;
+            let photoURL = null;
+
+            // DOM refs
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+            const chooseBtn = document.getElementById('choosePhotoBtn');
+            const previewCard = document.getElementById('previewCard');
+            const previewImage = document.getElementById('previewImage');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+            const emptyState = document.getElementById('emptyUploadState');
+            const replaceBtn = document.getElementById('replacePhotoBtn');
+            const deleteBtn = document.getElementById('deletePhotoBtn');
+            const deleteDialog = document.getElementById('deleteDialog');
+            const cancelDelete = document.getElementById('cancelDelete');
+            const confirmDelete = document.getElementById('confirmDelete');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const locationSelect = document.getElementById('locationSelect');
+            const gpsReadout = document.getElementById('gpsReadout');
+            const mapLabel = document.getElementById('mapLocationLabel');
+            const locationSummary = document.getElementById('locationSummary');
+            const photoStatus = document.getElementById('photoStatus');
+            const useLocationBtn = document.getElementById('useLocationBtn');
+
+            // Profile elements
+            const editProfileBtn = document.getElementById('editProfileBtn');
+            const editProfileDialog = document.getElementById('editProfileDialog');
+            const cancelEdit = document.getElementById('cancelEdit');
+            const saveEdit = document.getElementById('saveEdit');
+            const editName = document.getElementById('editName');
+            const editVillage = document.getElementById('editVillage');
+            const editDistrict = document.getElementById('editDistrict');
+            const editPrimaryCrop = document.getElementById('editPrimaryCrop');
+            const editLand = document.getElementById('editLand');
+
+            const farmerName = document.getElementById('farmerName');
+            const farmerVillage = document.getElementById('farmerVillage');
+            const farmerDistrict = document.getElementById('farmerDistrict');
+            const farmerPrimaryCrop = document.getElementById('farmerPrimaryCrop');
+            const totalLand = document.getElementById('totalLand');
+
+            // analysis elements
+            const analysisLoading = document.getElementById('analysisLoading');
+            const emptyAnalysis = document.querySelector('.empty-analysis');
+            const resultArea = document.querySelector('.result-area');
+            const cropValue = document.getElementById('cropValue');
+            const confidenceValue = document.getElementById('confidenceValue');
+            const diseaseValue = document.getElementById('diseaseValue');
+            const severityValue = document.getElementById('severityValue');
+            const symptomsText = document.getElementById('symptomsText');
+            const treatmentList = document.getElementById('treatmentList');
+            const timingStatus = document.getElementById('timingStatus');
+            const timingTitle = document.getElementById('timingTitle');
+            const timingDescription = document.getElementById('timingDescription');
+            const reasonText = document.getElementById('reasonText');
+            const timingIcon = document.getElementById('timingIcon');
+            const weatherSummary = document.getElementById('weatherSummary');
+
+            // sample crop images data
+            const sampleImages = {
+                tomato: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ccircle cx="50" cy="50" r="40" fill="%23e74c3c"/%3E%3Ccircle cx="50" cy="50" r="30" fill="%23c0392b"/%3E%3Ccircle cx="50" cy="50" r="20" fill="%23e74c3c"/%3E%3Cpath d="M50 10 L55 25 L45 25 Z" fill="%232ecc71"/%3E%3C/svg%3E',
+                maize: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect x="35" y="20" width="30" height="60" rx="5" fill="%23f39c12"/%3E%3Crect x="35" y="20" width="30" height="10" fill="%23e67e22"/%3E%3Crect x="35" y="70" width="30" height="10" fill="%23e67e22"/%3E%3Cpath d="M50 15 L45 5 L55 5 Z" fill="%232ecc71"/%3E%3C/svg%3E',
+                rice: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect x="30" y="50" width="40" height="30" rx="5" fill="%23f1c40f"/%3E%3Crect x="30" y="50" width="40" height="10" fill="%23d4ac0d"/%3E%3Cpath d="M50 40 Q30 20 20 10" stroke="%232ecc71" stroke-width="3" fill="none"/%3E%3Cpath d="M50 40 Q70 20 80 10" stroke="%232ecc71" stroke-width="3" fill="none"/%3E%3C/svg%3E',
+                chilli: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Cpath d="M50 80 Q30 60 35 40 Q40 20 50 15 Q60 20 65 40 Q70 60 50 80 Z" fill="%23e74c3c"/%3E%3Cpath d="M50 15 Q55 10 60 15" stroke="%232ecc71" stroke-width="3" fill="none"/%3E%3C/svg%3E',
+                cotton: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ccircle cx="50" cy="50" r="30" fill="%23ecf0f1"/%3E%3Ccircle cx="50" cy="50" r="20" fill="%23ffffff"/%3E%3Ccircle cx="50" cy="50" r="10" fill="%23bdc3c7"/%3E%3Cpath d="M50 20 L55 30 L45 30 Z" fill="%232ecc71"/%3E%3C/svg%3E'
+            };
+
+            // ---- photo ----
+            function setPhoto(file) {
+                if (!file) {
+                    currentFile = null;
+                    if (photoURL) { URL.revokeObjectURL(photoURL);
+                        photoURL = null; }
+                    previewCard.classList.add('hidden');
+                    emptyState.classList.remove('hidden');
+                    photoStatus.textContent = 'No photo uploaded';
+                    return;
+                }
+                currentFile = file;
+                const url = URL.createObjectURL(file);
+                photoURL = url;
+                previewImage.src = url;
+                fileName.textContent = file.name;
+                fileSize.textContent = (file.size / 1024).toFixed(1) + ' KB';
+                previewCard.classList.remove('hidden');
+                emptyState.classList.add('hidden');
+                photoStatus.textContent = file.name;
+            }
+
+            function deletePhoto(confirmed = false) {
+                if (!confirmed) { deleteDialog.showModal(); return; }
+                setPhoto(null);
+                fileInput.value = '';
+                deleteDialog.close();
+            }
+
+            function replacePhoto() { fileInput.click(); }
+
+            // ---- location ----
+            const coordsMap = {
+                Vijayawada: [16.5062, 80.6480],
+                Guntur: [16.3067, 80.4365],
+                Visakhapatnam: [17.6868, 83.2185],
+                Tirupati: [13.6288, 79.4192],
+                Kurnool: [15.8281, 78.0373],
+                Nellore: [14.4426, 79.9865],
+                Rajahmundry: [16.9833, 81.7833],
+                Eluru: [16.7111, 81.1033],
+                Kakinada: [16.9891, 82.2475],
+                Anantapur: [14.6785, 77.5944],
+                Kadapa: [14.4673, 78.8242],
+                Srikakulam: [18.2985, 83.8975],
+                Vizianagaram: [18.1169, 83.4104],
+                Ongole: [15.5057, 80.0499],
+                Machilipatnam: [16.1875, 81.1389]
+            };
+
+            function updateLocation(name) {
+                const c = coordsMap[name] || [16.5062, 80.6480];
+                gpsReadout.textContent = `Lat: ${c[0].toFixed(4)}° N · Lon: ${c[1].toFixed(4)}° E`;
+                mapLabel.textContent = name + ', AP';
+                locationSummary.textContent = name + ', Andhra Pradesh';
+            }
+
+            // ---- weather ----
+            function updateWeather() {
+                const temp = Math.floor(26 + Math.random() * 8);
+                const humidity = Math.floor(60 + Math.random() * 25);
+                document.getElementById('tempValue').textContent = temp + '°C';
+                document.getElementById('humidityValue').textContent = humidity + '%';
+                document.getElementById('rainProbValue').textContent = Math.floor(10 + Math.random() * 40) + '%';
+                document.getElementById('windValue').textContent = Math.floor(8 + Math.random() * 18) + ' km/h';
+                weatherSummary.textContent = temp + '°C • ' + humidity + '% RH';
+            }
+
+            // ---- AI analysis ----
+            function runAnalysis() {
+                if (!currentFile) {
+                    alert('Please upload a crop photo first.');
+                    return;
+                }
+                analysisLoading.classList.remove('hidden');
+                emptyAnalysis.classList.add('hidden');
+                resultArea.classList.add('hidden');
+
+                setTimeout(() => {
+                    analysisLoading.classList.add('hidden');
+                    resultArea.classList.remove('hidden');
+
+                    const crops = ['Tomato', 'Maize', 'Rice', 'Chilli', 'Cotton'];
+                    const diseases = ['Early Blight', 'Powdery Mildew', 'Aphid Infestation', 'Leaf Spot', 'Bacterial Wilt'];
+                    const severities = ['Low', 'Moderate', 'High'];
+                    const crop = crops[Math.floor(Math.random() * crops.length)];
+                    const disease = diseases[Math.floor(Math.random() * diseases.length)];
+                    const conf = Math.floor(80 + Math.random() * 16);
+                    const sev = severities[Math.floor(Math.random() * severities.length)];
+
+                    cropValue.textContent = crop;
+                    confidenceValue.textContent = conf + '%';
+                    diseaseValue.textContent = disease;
+                    severityValue.textContent = sev;
+                    severityValue.className = 'result-value ' + (sev === 'High' ? 'warning-text' : '');
+
+                    symptomsText.textContent = 'Visible ' + (disease.includes('Blight') ? 'dark spots and yellowing' :
+                        'discoloration and tissue damage') + ' detected on leaves.';
+                    treatmentList.innerHTML = `
+                        <li>Remove heavily affected leaves and maintain field sanitation.</li>
+                        <li>Apply recommended ${disease.includes('Blight') ? 'fungicide' : 'treatment'} as per local guidance.</li>
+                        <li>Ensure proper spacing and avoid overhead irrigation.</li>
+                    `;
+
+                    // timing
+                    const r = Math.random();
+                    let status, desc, reason, icon, cls;
+                    if (r < 0.4) {
+                        status = 'Safe to Treat Today';
+                        desc = 'Current conditions are relatively suitable. Low rain and moderate wind support a treatment window.';
+                        reason = 'Treatment can be applied now because rain probability is below 30% and wind is steady.';
+                        icon = '🟢';
+                        cls = 'safe';
+                    } else if (r < 0.7) {
+                        status = 'Wait Before Treating';
+                        desc = 'Rain is expected soon. Consider postponing treatment until the weather becomes dry.';
+                        reason = 'Rain probability is above 40% in the next 6 hours. Spraying may wash away product.';
+                        icon = '🟡';
+                        cls = 'warning';
+                    } else {
+                        status = 'Avoid Treatment Now';
+                        desc = 'Strong wind/rain is expected. Spraying now may reduce effectiveness and cause runoff.';
+                        reason = 'Wind speed exceeds 20 km/h and rain probability is high. Conditions are not suitable.';
+                        icon = '🔴';
+                        cls = 'danger';
+                    }
+                    timingIcon.textContent = icon;
+                    timingTitle.textContent = status;
+                    timingDescription.textContent = desc;
+                    reasonText.textContent = reason;
+                    timingStatus.className = 'timing-status ' + cls;
+
+                }, 1600);
+            }
+
+            // ---- Profile edit ----
+            function openEditProfile() {
+                editName.value = farmerName.textContent;
+                editVillage.value = farmerVillage.textContent;
+                editDistrict.value = farmerDistrict.textContent;
+                editPrimaryCrop.value = farmerPrimaryCrop.textContent;
+                editLand.value = totalLand.textContent;
+                editProfileDialog.showModal();
+            }
+
+            function saveProfile() {
+                farmerName.textContent = editName.value || 'Ramesh Kumar';
+                farmerVillage.textContent = editVillage.value || 'Pedavutapalli';
+                farmerDistrict.textContent = editDistrict.value || 'Guntur';
+                farmerPrimaryCrop.textContent = editPrimaryCrop.value || 'Cotton, Chilli';
+                totalLand.textContent = editLand.value || '12.5';
+                editProfileDialog.close();
+            }
+
+            // ---- events ----
+            chooseBtn.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    const file = e.target.files[0];
+                    if (file.size > 8 * 1024 * 1024) { alert('File too large (max 8MB)'); return; }
+                    setPhoto(file);
+                }
+            });
+
+            dropZone.addEventListener('dragover', (e) => { e.preventDefault();
+                dropZone.classList.add('dragover'); });
+            dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('dragover'); });
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    const file = e.dataTransfer.files[0];
+                    if (file.size > 8 * 1024 * 1024) { alert('File too large'); return; }
+                    setPhoto(file);
+                }
+            });
+            dropZone.addEventListener('click', (e) => {
+                if (e.target.closest('button') || e.target.closest('#previewCard')) return;
+                if (!currentFile) fileInput.click();
+            });
+
+            replaceBtn.addEventListener('click', replacePhoto);
+            deleteBtn.addEventListener('click', () => deletePhoto(false));
+            cancelDelete.addEventListener('click', () => deleteDialog.close());
+            confirmDelete.addEventListener('click', () => deletePhoto(true));
+
+            // sample crops - using inline SVG data URLs
+            document.querySelectorAll('.sample-crop').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const crop = btn.dataset.sample;
+                    const sampleDataUrl = sampleImages[crop] || sampleImages.tomato;
+                    fetch(sampleDataUrl)
+                        .then(res => res.blob())
+                        .then(blob => {
+                            const file = new File([blob], crop + '.svg', { type: 'image/svg+xml' });
+                            setPhoto(file);
+                            const dt = new DataTransfer();
+                            dt.items.add(file);
+                            fileInput.files = dt.files;
+                        })
+                        .catch(() => {
+                            const canvas = document.createElement('canvas');
+                            canvas.width = 100;
+                            canvas.height = 100;
+                            const ctx = canvas.getContext('2d');
+                            ctx.fillStyle = '#2d6a4f';
+                            ctx.fillRect(0, 0, 100, 100);
+                            ctx.fillStyle = 'white';
+                            ctx.font = '40px sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText('🌾', 50, 55);
+                            canvas.toBlob(blob => {
+                                const file = new File([blob], crop + '.png', { type: 'image/png' });
+                                setPhoto(file);
+                                const dt = new DataTransfer();
+                                dt.items.add(file);
+                                fileInput.files = dt.files;
+                            });
+                        });
+                });
+            });
+
+            locationSelect.addEventListener('change', () => { updateLocation(locationSelect.value); });
+            updateLocation('Vijayawada');
+
+            useLocationBtn.addEventListener('click', () => {
+                if (!navigator.geolocation) { alert('Geolocation not supported.'); return; }
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        const lat = pos.coords.latitude.toFixed(4);
+                        const lon = pos.coords.longitude.toFixed(4);
+                        gpsReadout.textContent = `Lat: ${lat}° N · Lon: ${lon}° E`;
+                        mapLabel.textContent = 'Current Location';
+                        locationSummary.textContent = 'Current Location (GPS)';
+                        locationSelect.value = 'Vijayawada';
+                    },
+                    () => { alert('Unable to retrieve location. Please allow permission.'); }
+                );
+            });
+
+            analyzeBtn.addEventListener('click', runAnalysis);
+
+            // Profile edit events
+            editProfileBtn.addEventListener('click', openEditProfile);
+            cancelEdit.addEventListener('click', () => editProfileDialog.close());
+            saveEdit.addEventListener('click', saveProfile);
+
+            // language toggle (demo)
+            document.querySelectorAll('.lang-button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.lang-button').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                });
+            });
+
+            updateWeather();
+            setInterval(updateWeather, 30000);
+        })();
+    </script>
+</body>
+</html>
