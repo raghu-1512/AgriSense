@@ -1,3 +1,4 @@
+
 # 🌱 AgriSmart AI
 
 ### An Intelligent AI-Based Agricultural Decision Support System
@@ -187,6 +188,3 @@ The following modules have been implemented and tested through the web applicati
 - Mobile application development.
 - Optional IoT-based soil and environmental monitoring.
 
----
-
-**AgriSmart AI – Smart Farming Through Artificial Intelligence**
